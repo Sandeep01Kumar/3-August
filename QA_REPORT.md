@@ -1,8 +1,8 @@
 ## Missing test coverage
 
-- The only test entry point is the `test` script, and its command is the npm-init placeholder [package.json:6-8]; there is no runner, no test directory and no test-dependency field anywhere in the manifest [package.json:1-11].
-- Running it prints its own echo, `Error: no test specified`, and exits `1`, so `npm test` fails by design on every run and no automated check can pass against this checkout as it stands.
-- No test asset exists at all — a zero-match search of all four tracked paths for every common runner, assertion and coverage token found no test, spec, fixture, snapshot or coverage file — so neither the fixed response contract [server.js:7-9] nor the loopback bind [server.js:3-4, 12] has an automated assertion behind it.
+- The only test entry point is the `test` script, and its command is the npm-init placeholder [package.json:6-8]. There is no runner, no test directory and no test-dependency field anywhere in the manifest [package.json:1-11], whose `main` names an `index.js` absent from the checkout [package.json:5]. The lockfile agrees: one `packages` entry, the `""` root, with no `resolved` URL and no `integrity` hash [package-lock.json:4, 6-12].
+- Running it prints its own echo, `Error: no test specified`, and exits `1`, so `npm test` fails by design on every run and no automated check can pass against this checkout as it stands. No suite, runner or script change is proposed, since the checkout README carries a standing notice not to touch it [README.md:2].
+- No test asset exists at all — a zero-match search of all four tracked paths for every common runner, assertion and coverage token found no test, spec, fixture, snapshot or coverage file — so neither the fixed response contract [server.js:7-9] nor the loopback bind [server.js:3-4], with the readiness line its `listen` callback writes [server.js:12-14], has an automated assertion behind it.
 
 ## Success response
 
@@ -20,9 +20,15 @@ $ curl -s -o "$SCRATCH/body.txt" -w 'status=%{http_code} type=%{content_type} by
 status=200 type=text/plain bytes=14
 ```
 
-- **Status is `200` on `GET /`** — observed `HTTP/1.1 200 OK` and `status=200`, fixed by `res.statusCode = 200` [server.js:7].
-- **Content type is plain text** — observed `Content-Type: text/plain` with no `charset` parameter, fixed by `res.setHeader('Content-Type', 'text/plain')` [server.js:8].
-- **Body is the greeting** — `Hello, World!` followed by a newline, 14 bytes, fixed by `res.end('Hello, World!\n')` [server.js:9]; the request's "Hello World" describes that literal, which carries a comma, an exclamation mark and the trailing newline, only `statusCode` and `Content-Type` belong to the application — `Date`, `Connection`, `Keep-Alive` and `Content-Length` are added by the runtime — and the second request agrees with the first on all three values because the handler reads nothing from `req` [server.js:6-10].
+| Assertion | Observed | Fixed by |
+|---|---|---|
+| Status is `200` on `GET /` | `HTTP/1.1 200 OK`, `status=200` | `res.statusCode = 200` [server.js:7] |
+| Content type is plain text | `Content-Type: text/plain`, with no `charset` parameter | `res.setHeader('Content-Type', 'text/plain')` [server.js:8] |
+| Body is the greeting | `Hello, World!` followed by a newline — 14 bytes | `res.end('Hello, World!\n')` [server.js:9] |
+
+- **The greeting is `Hello, World!`, not `Hello World`.** The literal the server sends carries a comma, an exclamation mark and a trailing newline [server.js:9], and the request's phrase describes it. The difference is noted in one clause and not raised as a defect: the source is the authority.
+- **Only `statusCode` and `Content-Type` belong to the application.** `Date`, `Connection`, `Keep-Alive` and `Content-Length` are added by the Node.js runtime, so the claim cannot become a test of a Node.js version.
+- **The second request agrees with the first.** Identical status, content type and byte count, because the handler reads nothing from `req` [server.js:6-10]. The implementation is one `http` import, one handler and one `listen` call, with nothing exported [server.js:1-14].
 - **Runtime** — the check ran on the installed `node v22.24.0` with `npm 10.9.9`, read once with no install, no isolated environment and no second version; nothing in the repository pins it, since the manifest declares no `engines` field [package.json:1-11].
 
 ## Untested error paths
